@@ -1,0 +1,298 @@
+@model CampaignConditionsModel
+
+@{
+    Layout = "_AdminLayout";
+    NopHtml.SetActiveMenuItemSystemName("Sales Campaigns");
+
+    string TextOrFallback(string key, string fallback)
+    {
+        var text = T(key).Text;
+        if (string.IsNullOrWhiteSpace(text) || text.Equals(key, StringComparison.OrdinalIgnoreCase))
+            return fallback;
+
+        return text;
+    }
+}
+
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Conditions", "Conditions") - @Model.CampaignName
+        <small>
+            <i class="fas fa-arrow-circle-left"></i>
+            <a asp-action="Edit" asp-route-id="@Model.CampaignId">
+                @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.BackToEdit", "back to campaign")
+            </a>
+        </small>
+    </h1>
+</div>
+
+<div class="content">
+    <div class="card card-default">
+        <div class="card-header">
+            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Conditions.List", "Condition List")
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <th>@TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionGroup", "Condition Group")</th>
+                            <th>@TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionType", "Condition Type")</th>
+                            <th>@TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionDetails", "Details")</th>
+                            <th>@TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionActive", "Active")</th>
+                            <th>@TextOrFallback("Admin.Common.Edit", "Edit")</th>
+                            <th>@TextOrFallback("Admin.Common.Delete", "Delete")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Conditions.Any())
+                        {
+                            foreach (var condition in Model.Conditions)
+                            {
+                                var detailParts = new List<string>();
+                                var conditionType = (ConditionType)condition.ConditionTypeId;
+                                switch (conditionType)
+                                {
+                                    case ConditionType.Category:
+                                        if (!string.IsNullOrWhiteSpace(condition.CategoryName))
+                                            detailParts.Add($"{T("Admin.Catalog.Categories.Fields.Name").Text}: {condition.CategoryName}");
+                                        break;
+                                    case ConditionType.Manufacturer:
+                                        if (!string.IsNullOrWhiteSpace(condition.ManufacturerName))
+                                            detailParts.Add($"{T("Admin.Catalog.Manufacturers.Fields.Name").Text}: {condition.ManufacturerName}");
+                                        break;
+                                    case ConditionType.ProductAttribute:
+                                        if (!string.IsNullOrWhiteSpace(condition.ProductAttributeName))
+                                            detailParts.Add($"{T("Admin.Catalog.Attributes.ProductAttributes.Fields.Name").Text}: {condition.ProductAttributeName}");
+                                        if (!string.IsNullOrWhiteSpace(condition.ProductAttributeValue))
+                                            detailParts.Add($"{TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionProductAttributeValue", "Attribute Value")}: {condition.ProductAttributeValue}");
+                                        break;
+                                    case ConditionType.StockQuantity:
+                                        if (!string.IsNullOrWhiteSpace(condition.ComparisonOperatorName) && condition.StockQuantityValue.HasValue)
+                                            detailParts.Add($"{condition.ComparisonOperatorName} {condition.StockQuantityValue}");
+                                        break;
+                                    case ConditionType.ProductType:
+                                        if (!string.IsNullOrWhiteSpace(condition.ProductTypeName))
+                                            detailParts.Add($"{T("Admin.Catalog.Products.Fields.ProductType").Text}: {condition.ProductTypeName}");
+                                        break;
+                                }
+
+                                <tr>
+                                    <td>@condition.GroupId</td>
+                                    <td>@condition.ConditionTypeName</td>
+                                    <td>@string.Join(", ", detailParts)</td>
+                                    <td>@condition.Active</td>
+                                    <td>
+                                        <a class="btn btn-sm btn-secondary" asp-action="Conditions" asp-route-campaignId="@Model.CampaignId" asp-route-conditionId="@condition.Id">
+                                            @TextOrFallback("Admin.Common.Edit", "Edit")
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <form asp-action="DeleteCondition" method="post">
+                                            <input type="hidden" name="id" value="@condition.Id" />
+                                            <input type="hidden" name="campaignId" value="@Model.CampaignId" />
+                                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('@T("Admin.Common.AreYouSure")');">
+                                            @TextOrFallback("Admin.Common.Delete", "Delete")
+                                        </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6">@TextOrFallback("Admin.Common.NoRecordsFound", "No records found")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-default">
+        <div class="card-header">
+            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Conditions.Edit", "Add or Update Condition")
+        </div>
+        <div class="card-body">
+            <form asp-action="SaveCondition" method="post">
+                <input type="hidden" asp-for="Condition.CampaignId" />
+                <input type="hidden" asp-for="Condition.Id" />
+
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.GroupId)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionGroup", "Condition Group")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="Condition.GroupId" />
+                        <span asp-validation-for="Condition.GroupId"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.ConditionTypeId)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionType", "Condition Type")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="Condition.ConditionTypeId" asp-items="Model.Condition.AvailableConditionTypes" />
+                        <span asp-validation-for="Condition.ConditionTypeId"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row condition-field" data-condition-types="1,Category">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.CategoryId)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionCategory", "Category")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="Condition.CategoryId" asp-items="Model.Condition.AvailableCategories" />
+                        <span asp-validation-for="Condition.CategoryId"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row condition-field" data-condition-types="2,Manufacturer">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.ManufacturerId)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionManufacturer", "Manufacturer")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="Condition.ManufacturerId" asp-items="Model.Condition.AvailableManufacturers" />
+                        <span asp-validation-for="Condition.ManufacturerId"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row condition-field" data-condition-types="3,ProductAttribute">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.ProductAttributeId)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionProductAttribute", "Product Attribute")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="Condition.ProductAttributeId" asp-items="Model.Condition.AvailableProductAttributes" />
+                        <span asp-validation-for="Condition.ProductAttributeId"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row condition-field" data-condition-types="3,ProductAttribute">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.ProductAttributeValue)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionProductAttributeValue", "Attribute Value")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="Condition.ProductAttributeValue" />
+                        <span asp-validation-for="Condition.ProductAttributeValue"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row condition-field" data-condition-types="4,StockQuantity">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.StockComparisonOperator)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionStockOperator", "Stock Comparison")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="Condition.StockComparisonOperator" asp-items="Model.Condition.AvailableStockComparisonOperators" />
+                        <span asp-validation-for="Condition.StockComparisonOperator"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row condition-field" data-condition-types="4,StockQuantity">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.StockQuantityValue)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionStockQuantity", "Stock Quantity")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="Condition.StockQuantityValue" />
+                        <span asp-validation-for="Condition.StockQuantityValue"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row condition-field" data-condition-types="5,ProductType">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.ProductTypeId)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionProductType", "Product Type")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="Condition.ProductTypeId" asp-items="Model.Condition.AvailableProductTypes" />
+                        <span asp-validation-for="Condition.ProductTypeId"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.Condition.Active)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ConditionActive", "Active")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="Condition.Active" />
+                        <span asp-validation-for="Condition.Active"></span>
+                    </div>
+                </div>
+
+                <div class="form-group row">
+                    <div class="col-md-9 offset-md-3">
+                        <button type="submit" class="btn btn-primary">
+                            @TextOrFallback("Admin.Common.Save", "Save")
+                        </button>
+                        <button type="submit" name="save-continue" value="true" class="btn btn-secondary">
+                            Save and add another
+                        </button>
+                        <a class="btn btn-secondary" asp-action="Conditions" asp-route-campaignId="@Model.CampaignId">
+                            @TextOrFallback("Admin.Common.Cancel", "Cancel")
+                        </a>
+                        <div class="form-text text-muted">
+                            Conditions with the same Group ID are combined with AND. Different groups are combined with OR.
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var typeSelect = document.getElementById('@Html.IdFor(model => model.Condition.ConditionTypeId)');
+        var rows = document.querySelectorAll('.condition-field');
+
+        function toggleFields() {
+            if (!typeSelect) {
+                return;
+            }
+
+            var selectedValue = (typeSelect.value || '').toLowerCase();
+            var selectedText = '';
+            if (typeSelect.selectedIndex >= 0) {
+                selectedText = (typeSelect.options[typeSelect.selectedIndex].text || '').toLowerCase();
+            }
+
+            var aliases = [selectedValue, selectedText].filter(Boolean);
+
+            rows.forEach(function (row) {
+                var types = (row.getAttribute('data-condition-types') || '')
+                    .split(',')
+                    .map(function (entry) { return entry.trim().toLowerCase(); })
+                    .filter(Boolean);
+
+                var show = aliases.some(function (alias) { return types.indexOf(alias) !== -1; });
+                row.style.display = show ? '' : 'none';
+            });
+        }
+
+        if (typeSelect) {
+            typeSelect.addEventListener('change', toggleFields);
+            toggleFields();
+        }
+    })();
+</script>

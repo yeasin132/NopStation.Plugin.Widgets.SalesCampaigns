@@ -1,0 +1,77 @@
+@model CampaignModel
+
+@{
+    Layout = "_AdminLayout";
+    NopHtml.SetActiveMenuItemSystemName("Sales Campaigns");
+}
+
+<form asp-controller="SalesCampaignsCampaign" asp-action="Edit" method="post">
+    <nop-antiforgery-token />
+    <input asp-for="Id" type="hidden" />
+    <input type="hidden" name="returnUrl" value="@Url.Action("Edit", "SalesCampaignsCampaign", new { id = Model.Id })" />
+    
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.EditDetails") - @Model.Name
+            <small>
+                <i class="fas fa-arrow-circle-left"></i>
+                <a asp-action="List">@T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.BackToList")</a>
+            </small>
+        </h1>
+        <div class="float-right">
+            <button type="submit" name="save" class="btn btn-primary">
+                <i class="far fa-save"></i>
+                @T("Admin.Common.Save")
+            </button>
+            <button type="submit" name="save-continue" class="btn btn-primary">
+                <i class="far fa-save"></i>
+                @T("Admin.Common.SaveContinue")
+            </button>
+            <button type="submit"
+                    formaction="@Url.Action("Sync", "SalesCampaignsCampaign")"
+                    class="btn btn-secondary">
+                <i class="fas fa-sync-alt"></i>
+                Sync now
+            </button>
+            <a asp-action="Conditions" asp-route-campaignId="@Model.Id" class="btn btn-secondary">
+                <i class="fas fa-filter"></i>
+                @T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Conditions")
+            </a>
+            <a asp-action="Overrides" asp-route-campaignId="@Model.Id" class="btn btn-secondary">
+                <i class="fas fa-list"></i>
+                @T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Overrides")
+            </a>
+            <span id="campaign-delete" class="btn btn-danger">
+                <i class="far fa-trash-alt"></i>
+                @T("Admin.Common.Delete")
+            </span>
+        </div>
+    </div>
+
+    @await Html.PartialAsync("_CreateOrUpdate", Model)
+</form>
+
+<script>
+    $(document).ready(function () {
+        $("#campaign-delete").click(function (e) {
+            e.preventDefault();
+            if (confirm('@T("Admin.Common.AreYouSure")')) {
+                var postData = {
+                    id: @Model.Id
+                };
+                addAntiForgeryToken(postData);
+
+                $.ajax({
+                    cache: false,
+                    type: "POST",
+                    url: "@Url.Action("Delete", "SalesCampaignsCampaign")",
+                    data: postData,
+                    success: function () {
+                        location.href = "@Url.Action("List", "SalesCampaignsCampaign")";
+                    }
+                });
+            }
+            return false;
+        });
+    });
+</script>

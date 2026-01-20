@@ -1,0 +1,152 @@
+@model ConfigurationModel
+
+@{
+    Layout = "_ConfigurePlugin";
+}
+
+<form asp-controller="SalesCampaigns" asp-action="Configure" method="post">
+    <div class="content">
+        <div class="form-horizontal">
+            <div class="card card-default">
+                <div class="card-body">
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="Enabled" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="Enabled" />
+                            <span asp-validation-for="Enabled"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="ScheduledTaskFrequencyMinutes" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="ScheduledTaskFrequencyMinutes" />
+                            <span asp-validation-for="ScheduledTaskFrequencyMinutes"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="ShowCountdownTimer" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="ShowCountdownTimer" />
+                            <span asp-validation-for="ShowCountdownTimer"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="CountdownTimerBackgroundColor" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="CountdownTimerBackgroundColor" />
+                            <span asp-validation-for="CountdownTimerBackgroundColor"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="CountdownTimerTextColor" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="CountdownTimerTextColor" />
+                            <span asp-validation-for="CountdownTimerTextColor"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="CountdownTimerFormat" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="CountdownTimerFormat" />
+                            <span asp-validation-for="CountdownTimerFormat"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <label>@T("Plugins.NopStation.Widgets.SalesCampaigns.Configuration.CountdownPreview")</label>
+                        </div>
+                        <div class="col-md-9">
+                            <div id="sales-campaign-preview" style="padding: 10px 15px; border-radius: 5px; text-align: center; font-weight: bold;">
+                                <span class="preview-label">Sale Ends In:</span>
+                                <span class="preview-timer" style="margin-left: 10px; font-size: 1.1em;">00d 00h 00m 00s</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="EnableLogging" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="EnableLogging" />
+                            <span asp-validation-for="EnableLogging"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="AutoAddToMegaMenu" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="AutoAddToMegaMenu" />
+                            <span asp-validation-for="AutoAddToMegaMenu"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="ShowSaleBadge" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="ShowSaleBadge" />
+                            <span asp-validation-for="ShowSaleBadge"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-9 offset-md-3">
+                            <button type="submit" name="save" class="btn btn-primary">
+                                <i class="far fa-save"></i>
+                                @T("Admin.Common.Save")
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var backgroundInput = document.getElementById('@Html.IdFor(model => model.CountdownTimerBackgroundColor)');
+        var textInput = document.getElementById('@Html.IdFor(model => model.CountdownTimerTextColor)');
+        var formatInput = document.getElementById('@Html.IdFor(model => model.CountdownTimerFormat)');
+        var preview = document.getElementById('sales-campaign-preview');
+        var previewTimer = preview ? preview.querySelector('.preview-timer') : null;
+
+        function applyPreview() {
+            if (!preview) return;
+            var background = backgroundInput ? backgroundInput.value : '';
+            var textColor = textInput ? textInput.value : '';
+            var format = formatInput ? formatInput.value : '{days}d {hours}h {minutes}m {seconds}s';
+
+            if (background)
+                preview.style.backgroundColor = background;
+            if (textColor)
+                preview.style.color = textColor;
+
+            if (previewTimer) {
+                var formatted = format
+                    .replace('{days}', '01')
+                    .replace('{hours}', '02')
+                    .replace('{minutes}', '03')
+                    .replace('{seconds}', '04');
+                previewTimer.textContent = formatted;
+            }
+        }
+
+        if (backgroundInput) backgroundInput.addEventListener('input', applyPreview);
+        if (textInput) textInput.addEventListener('input', applyPreview);
+        if (formatInput) formatInput.addEventListener('input', applyPreview);
+        applyPreview();
+    })();
+</script>

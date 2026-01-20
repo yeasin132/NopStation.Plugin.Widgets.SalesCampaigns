@@ -1,0 +1,249 @@
+@model CampaignModel
+
+@{
+    string TextOrFallback(string key, string fallback)
+    {
+        var text = T(key).Text;
+        if (string.IsNullOrWhiteSpace(text) || text.Equals(key, StringComparison.OrdinalIgnoreCase))
+            return fallback;
+
+        return text;
+    }
+
+    string FormatMinutesAsTime(int? minutes)
+    {
+        if (!minutes.HasValue)
+            return string.Empty;
+
+        if (minutes.Value < 0 || minutes.Value >= 1440)
+            return minutes.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        var time = DateTime.Today.AddMinutes(minutes.Value);
+        return time.ToString("h:mm tt", System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    string GetTimeInputValue(string fieldName, int? minutes)
+    {
+        if (ViewData.ModelState.TryGetValue(fieldName, out var entry) &&
+            !string.IsNullOrWhiteSpace(entry.AttemptedValue))
+        {
+            return entry.AttemptedValue;
+        }
+
+        return FormatMinutesAsTime(minutes);
+    }
+
+    var selectedDays = new HashSet<int>();
+    if (!string.IsNullOrWhiteSpace(Model.ScheduleDays))
+    {
+        foreach (var value in Model.ScheduleDays.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (int.TryParse(value.Trim(), out var day))
+                selectedDays.Add(day);
+        }
+    }
+
+    var scheduleDayOptions = new[]
+    {
+        new { Value = 0, Text = "Sunday" },
+        new { Value = 1, Text = "Monday" },
+        new { Value = 2, Text = "Tuesday" },
+        new { Value = 3, Text = "Wednesday" },
+        new { Value = 4, Text = "Thursday" },
+        new { Value = 5, Text = "Friday" },
+        new { Value = 6, Text = "Saturday" }
+    };
+}
+
+<div class="content">
+    <div class="form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default">
+                <div class="card-body">
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="Name" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="Name" asp-required="true" />
+                            <span asp-validation-for="Name"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="Enabled" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="Enabled" />
+                            <span asp-validation-for="Enabled"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="SalesCategoryId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="SalesCategoryId" asp-items="Model.AvailableCategories" />
+                            <span asp-validation-for="SalesCategoryId"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="DiscountTypeId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="DiscountTypeId" asp-items="Model.AvailableDiscountTypes" />
+                            <span asp-validation-for="DiscountTypeId"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="DiscountValue" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="DiscountValue" asp-required="true" />
+                            <span asp-validation-for="DiscountValue"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="CentsOverride" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="CentsOverride" />
+                            <span asp-validation-for="CentsOverride"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="StartDateUtc" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="StartDateUtc" />
+                            <span asp-validation-for="StartDateUtc"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="EndDateUtc" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="EndDateUtc" />
+                            <span asp-validation-for="EndDateUtc"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="SchedulePatternId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="SchedulePatternId" asp-items="Model.AvailableSchedulePatterns" />
+                            <span asp-validation-for="SchedulePatternId"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row schedule-days-row">
+                        <div class="col-md-3">
+                            <label class="col-form-label">
+                                @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ScheduleDays", "Days of Week")
+                            </label>
+                        </div>
+                        <div class="col-md-9">
+                            @foreach (var day in scheduleDayOptions)
+                            {
+                                var dayId = $"schedule-day-{day.Value}";
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="@dayId" name="SelectedScheduleDays" value="@day.Value" @(selectedDays.Contains(day.Value) ? "checked" : "") />
+                                    <label class="form-check-label" for="@dayId">@day.Text</label>
+                                </div>
+                            }
+                            <div class="form-text text-muted">
+                                Select days for Weekly or Specific Days.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <label class="col-form-label" for="@Html.IdFor(model => model.FromTimeMinutes)">
+                                @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.FromTimeMinutes", "From Time")
+                            </label>
+                        </div>
+                        <div class="col-md-9">
+                            <input type="text"
+                                   class="form-control"
+                                   id="@Html.IdFor(model => model.FromTimeMinutes)"
+                                   name="@nameof(Model.FromTimeMinutes)"
+                                   value="@GetTimeInputValue(nameof(Model.FromTimeMinutes), Model.FromTimeMinutes)" />
+                            <span asp-validation-for="FromTimeMinutes"></span>
+                            <div class="form-text text-muted">Example: 9:00 AM or 21:30. Leave blank for all day.</div>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <label class="col-form-label" for="@Html.IdFor(model => model.ToTimeMinutes)">
+                                @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.ToTimeMinutes", "To Time")
+                            </label>
+                        </div>
+                        <div class="col-md-9">
+                            <input type="text"
+                                   class="form-control"
+                                   id="@Html.IdFor(model => model.ToTimeMinutes)"
+                                   name="@nameof(Model.ToTimeMinutes)"
+                                   value="@GetTimeInputValue(nameof(Model.ToTimeMinutes), Model.ToTimeMinutes)" />
+                            <span asp-validation-for="ToTimeMinutes"></span>
+                            <div class="form-text text-muted">Example: 5:00 PM or 17:00. Leave blank for all day.</div>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="SelectedWidgetZones" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="SelectedWidgetZones" asp-items="Model.AvailableWidgetZones" asp-multiple="true" />
+                            <span asp-validation-for="SelectedWidgetZones"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="ShowCountdownTimer" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="ShowCountdownTimer" />
+                            <span asp-validation-for="ShowCountdownTimer"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="DisplayOrder" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="DisplayOrder" asp-required="true" />
+                            <span asp-validation-for="DisplayOrder"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var patternSelect = document.getElementById('@Html.IdFor(model => model.SchedulePatternId)');
+        var scheduleDaysRow = document.querySelector('.schedule-days-row');
+
+        function toggleScheduleDays() {
+            if (!patternSelect || !scheduleDaysRow) {
+                return;
+            }
+
+            var value = patternSelect.value;
+            var show = value === '2' || value === '3';
+            scheduleDaysRow.style.display = show ? '' : 'none';
+        }
+
+        if (patternSelect) {
+            patternSelect.addEventListener('change', toggleScheduleDays);
+            toggleScheduleDays();
+        }
+    })();
+</script>

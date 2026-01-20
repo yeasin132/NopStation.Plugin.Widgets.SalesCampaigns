@@ -1,0 +1,142 @@
+@model CampaignPreviewModel
+
+@{
+    Layout = "_ConfigurePlugin";
+}
+
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        Campaign Preview - @Model.CampaignName
+    </h1>
+    <div class="float-right">
+        <a asp-action="Edit" asp-route-id="@Model.CampaignId" class="btn btn-primary">
+            <i class="fas fa-arrow-circle-left"></i>
+            Back to Edit
+        </a>
+        <a asp-action="List" class="btn btn-default">
+            <i class="fas fa-list"></i>
+            Back to List
+        </a>
+        <button type="button" id="exportBtn" class="btn btn-success">
+            <i class="fas fa-download"></i>
+            Export Report
+        </button>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="form-horizontal">
+            <!-- Statistics Card -->
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card card-primary card-outline">
+                        <div class="card-body">
+                            <h5>Total Eligible Products</h5>
+                            <h2>@Model.TotalEligibleProducts</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-success card-outline">
+                        <div class="card-body">
+                            <h5>Currently Active</h5>
+                            <h2>@Model.CurrentlyActiveProducts</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-info card-outline">
+                        <div class="card-body">
+                            <h5>Total Discount Amount</h5>
+                            <h2>@Model.TotalDiscountAmount.ToString("C")</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-warning card-outline">
+                        <div class="card-body">
+                            <h5>Avg Discount %</h5>
+                            <h2>@Model.AverageDiscountPercentage.ToString("F2")%</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Product Price Preview (Showing first 20 products)</h3>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>Product ID</th>
+                                <th>Product Name</th>
+                                <th>SKU</th>
+                                <th>Original Price</th>
+                                <th>Campaign Price</th>
+                                <th>Discount Amount</th>
+                                <th>Discount %</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Products.Any())
+                            {
+                                @foreach (var product in Model.Products)
+                                {
+                                    <tr class="@(product.IsActive ? "table-success" : "")">
+                                        <td>@product.ProductId</td>
+                                        <td>@product.ProductName</td>
+                                        <td>@product.Sku</td>
+                                        <td>@product.OriginalPrice.ToString("C")</td>
+                                        <td><strong>@product.CampaignPrice.ToString("C")</strong></td>
+                                        <td>@product.DiscountAmount.ToString("C")</td>
+                                        <td>@product.DiscountPercentage.ToString("F2")%</td>
+                                        <td>
+                                            @if (product.IsActive)
+                                            {
+                                                <span class="badge badge-success">Active</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-secondary">Pending</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="8" class="text-center">No eligible products found for this campaign.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    $(document).ready(function() {
+        $('#exportBtn').click(function() {
+            var form = $('<form>', {
+                'method': 'POST',
+                'action': '@Url.Action("ExportCampaignReport", "SalesCampaignsCampaign", new { id = Model.CampaignId })'
+            });
+            
+            form.append($('<input>', {
+                'type': 'hidden',
+                'name': '__RequestVerificationToken',
+                'value': $('input[name="__RequestVerificationToken"]').val()
+            }));
+            
+            form.appendTo('body').submit();
+        });
+    });
+</script>

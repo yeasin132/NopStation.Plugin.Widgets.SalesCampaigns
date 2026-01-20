@@ -1,0 +1,209 @@
+@model CampaignOverridesModel
+
+@{
+    Layout = "_AdminLayout";
+    NopHtml.SetActiveMenuItemSystemName("Sales Campaigns");
+
+    string TextOrFallback(string key, string fallback)
+    {
+        var text = T(key).Text;
+        if (string.IsNullOrWhiteSpace(text) || text.Equals(key, StringComparison.OrdinalIgnoreCase))
+            return fallback;
+
+        return text;
+    }
+}
+
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Overrides", "Product Overrides") - @Model.CampaignName
+        <small>
+            <i class="fas fa-arrow-circle-left"></i>
+            <a asp-action="Edit" asp-route-id="@Model.CampaignId">
+                @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.BackToEdit", "back to campaign")
+            </a>
+        </small>
+    </h1>
+</div>
+
+<div class="content">
+    <div class="card card-default">
+        <div class="card-header">
+            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Overrides.Search", "Search Products")
+        </div>
+        <div class="card-body">
+            <form asp-action="Overrides" method="get" class="form-horizontal">
+                <input type="hidden" name="campaignId" value="@Model.CampaignId" />
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.SearchCategoryId)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.OverrideCategory", "Category")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="SearchCategoryId" asp-items="Model.AvailableCategories" />
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.SearchTerm)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.OverrideSearchTerm", "Search")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="SearchTerm" />
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="col-md-9 offset-md-3">
+                        <button type="submit" class="btn btn-secondary">
+                            @TextOrFallback("Admin.Common.Search", "Search")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card card-default">
+        <div class="card-header">
+            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Overrides.Add", "Add Overrides")
+        </div>
+        <div class="card-body">
+            <form asp-action="AddOverride" method="post">
+                <nop-antiforgery-token />
+                <input type="hidden" asp-for="CampaignId" />
+                <input type="hidden" asp-for="SearchCategoryId" />
+                <input type="hidden" asp-for="SearchTerm" />
+
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <label class="col-form-label" for="@Html.IdFor(model => model.AddAsIncluded)">
+                            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.OverrideState", "Override State")
+                        </label>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="@Html.IdFor(model => model.AddAsIncluded)" name="AddAsIncluded" value="true" @(Model.AddAsIncluded ? "checked" : "") />
+                            <input type="hidden" name="AddAsIncluded" value="false" />
+                            <label class="form-check-label" for="@Html.IdFor(model => model.AddAsIncluded)">
+                                Include products (unchecked = Exclude)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>@TextOrFallback("Admin.Common.Select", "Select")</th>
+                                <th>@TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.OverrideProductName", "Product")</th>
+                                <th>@T("Admin.Catalog.Products.Fields.Sku")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.AvailableProducts.Any())
+                            {
+                                foreach (var product in Model.AvailableProducts)
+                                {
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" name="SelectedProductIds" value="@product.Id" />
+                                        </td>
+                                        <td>@product.Name</td>
+                                        <td>@product.Sku</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="3">@TextOrFallback("Admin.Common.NoRecordsFound", "No records found")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="form-group row">
+                    <div class="col-md-9 offset-md-3">
+                        <button type="submit" class="btn btn-primary">
+                            @TextOrFallback("Admin.Common.Save", "Save")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card card-default">
+        <div class="card-header">
+            @TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Overrides.List", "Override List")
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <th>@TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.OverrideProductName", "Product")</th>
+                            <th>@TextOrFallback("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.OverrideState", "Override State")</th>
+                            <th>@TextOrFallback("Admin.Common.Update", "Update")</th>
+                            <th>@TextOrFallback("Admin.Common.Delete", "Delete")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Overrides.Any())
+                        {
+                            foreach (var overrideItem in Model.Overrides)
+                            {
+                                <tr>
+                                    <td>@overrideItem.ProductName</td>
+                                    <td>@(overrideItem.IsIncluded ? "Include" : "Exclude")</td>
+                                    <td>
+                                        <form asp-action="UpdateOverride" method="post" class="form-inline">
+                                            <nop-antiforgery-token />
+                                            <input type="hidden" name="id" value="@overrideItem.Id" />
+                                            <input type="hidden" name="campaignId" value="@Model.CampaignId" />
+                                            <select name="isIncluded" class="form-control form-control-sm">
+                                                @if (overrideItem.IsIncluded)
+                                                {
+                                                    <option value="true" selected="selected">Include</option>
+                                                    <option value="false">Exclude</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="true">Include</option>
+                                                    <option value="false" selected="selected">Exclude</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-secondary ml-2">
+                                                @TextOrFallback("Admin.Common.Update", "Update")
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <form asp-action="DeleteOverride" method="post">
+                                            <nop-antiforgery-token />
+                                            <input type="hidden" name="id" value="@overrideItem.Id" />
+                                            <input type="hidden" name="campaignId" value="@Model.CampaignId" />
+                                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('@T("Admin.Common.AreYouSure")');">
+                                                @TextOrFallback("Admin.Common.Delete", "Delete")
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4">@TextOrFallback("Admin.Common.NoRecordsFound", "No records found")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

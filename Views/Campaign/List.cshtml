@@ -1,0 +1,81 @@
+@model CampaignSearchModel
+
+@{
+    Layout = "_AdminLayout";
+    NopHtml.SetActiveMenuItemSystemName("Sales Campaigns");
+}
+
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.List")
+    </h1>
+    <div class="float-right">
+        <a asp-controller="SalesCampaignsCampaign" asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus"></i>
+            @T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.AddNew")
+        </a>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-body">
+                        @await Html.PartialAsync("Table", new DataTablesModel
+                        {
+                            Name = "campaigns-grid",
+                            UrlRead = new DataUrl("List", "SalesCampaignsCampaign", null),
+                            Length = Model.PageSize,
+                            LengthMenu = Model.AvailablePageSizes,
+                            ColumnCollection = new List<ColumnProperty>
+                            {
+                                new ColumnProperty(nameof(CampaignModel.Id))
+                                {
+                                    Title = T("Admin.Common.Id").Text,
+                                    Width = "100"
+                                },
+                                new ColumnProperty(nameof(CampaignModel.Name))
+                                {
+                                    Title = T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.Name").Text
+                                },
+                                new ColumnProperty(nameof(CampaignModel.Enabled))
+                                {
+                                    Title = T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.Enabled").Text,
+                                    Width = "100",
+                                    ClassName = NopColumnClassDefaults.CenterAll,
+                                    Render = new RenderBoolean()
+                                },
+                                new ColumnProperty(nameof(CampaignModel.StartDateUtc))
+                                {
+                                    Title = T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.StartDateUtc").Text,
+                                    Width = "200",
+                                    Render = new RenderDate()
+                                },
+                                new ColumnProperty(nameof(CampaignModel.EndDateUtc))
+                                {
+                                    Title = T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.EndDateUtc").Text,
+                                    Width = "200",
+                                    Render = new RenderDate()
+                                },
+                                new ColumnProperty(nameof(CampaignModel.DisplayOrder))
+                                {
+                                    Title = T("Plugins.NopStation.Widgets.SalesCampaigns.Campaigns.Fields.DisplayOrder").Text,
+                                    Width = "150"
+                                },
+                                new ColumnProperty(nameof(CampaignModel.Id))
+                                {
+                                    Title = T("Admin.Common.Edit").Text,
+                                    Width = "100",
+                                    ClassName = NopColumnClassDefaults.Button,
+                                    Render = new RenderButtonEdit(new DataUrl("Edit"))
+                                }
+                            }
+                        })
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

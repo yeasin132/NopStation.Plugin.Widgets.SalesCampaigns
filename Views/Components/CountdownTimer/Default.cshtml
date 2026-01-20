@@ -1,0 +1,132 @@
+@model CountdownTimerModel
+
+@if (Model != null && Model.EndTimeUtc > DateTime.UtcNow)
+{
+    var timerId = $"countdown-timer-{Model.CampaignId}-{Guid.NewGuid():N}";
+    var endTimeMs = new DateTimeOffset(Model.EndTimeUtc).ToUnixTimeMilliseconds();
+    
+    <div class="sales-campaign-countdown" 
+         id="@timerId" 
+         data-end-time="@endTimeMs"
+         data-format="@Model.Format"
+         style="background-color: @Model.BackgroundColor; color: @Model.TextColor; padding: 10px 15px; margin: 10px 0; border-radius: 5px; text-align: center; font-weight: bold;">
+        <div class="countdown-content">
+            <span class="countdown-label">? Sale Ends In:</span>
+            <span class="countdown-timer" style="margin-left: 10px; font-size: 1.1em;">
+                <span class="days">00</span>d 
+                <span class="hours">00</span>h 
+                <span class="minutes">00</span>m 
+                <span class="seconds">00</span>s
+            </span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            var timer = document.getElementById('@timerId');
+            if (!timer) return;
+            
+            var endTime = parseInt(timer.getAttribute('data-end-time'));
+            var format = timer.getAttribute('data-format') || '{days}d {hours}h {minutes}m {seconds}s';
+            
+            var daysSpan = timer.querySelector('.days');
+            var hoursSpan = timer.querySelector('.hours');
+            var minutesSpan = timer.querySelector('.minutes');
+            var secondsSpan = timer.querySelector('.seconds');
+            var timerSpan = timer.querySelector('.countdown-timer');
+            
+            function padZero(num) {
+                return num < 10 ? '0' + num : num;
+            }
+            
+            function updateCountdown() {
+                var now = Date.now();
+                var diff = endTime - now;
+                
+                if (diff <= 0) {
+                    timer.style.display = 'none';
+                    clearInterval(intervalId);
+                    return;
+                }
+                
+                var seconds = Math.floor(diff / 1000);
+                var minutes = Math.floor(seconds / 60);
+                var hours = Math.floor(minutes / 60);
+                var days = Math.floor(hours / 24);
+                
+                seconds = seconds % 60;
+                minutes = minutes % 60;
+                hours = hours % 24;
+                
+                // Update individual spans
+                if (daysSpan) daysSpan.textContent = padZero(days);
+                if (hoursSpan) hoursSpan.textContent = padZero(hours);
+                if (minutesSpan) minutesSpan.textContent = padZero(minutes);
+                if (secondsSpan) secondsSpan.textContent = padZero(seconds);
+                
+                // Update formatted text if format is different from default
+                if (format !== '{days}d {hours}h {minutes}m {seconds}s') {
+                    var formattedText = format
+                        .replace('{days}', days)
+                        .replace('{hours}', padZero(hours))
+                        .replace('{minutes}', padZero(minutes))
+                        .replace('{seconds}', padZero(seconds));
+                    
+                    if (timerSpan) {
+                        timerSpan.textContent = formattedText;
+                    }
+                }
+            }
+            
+            // Initial update
+            updateCountdown();
+            
+            // Update every second
+            var intervalId = setInterval(updateCountdown, 1000);
+        })();
+    </script>
+
+    <style>
+        .sales-campaign-countdown {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            animation: countdown-pulse 2s ease-in-out infinite;
+        }
+        
+        @@keyframes countdown-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .countdown-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .countdown-label {
+            font-size: 0.95em;
+        }
+        
+        .countdown-timer {
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+        }
+        
+        @@media (max-width: 768px) {
+            .sales-campaign-countdown {
+                padding: 8px 12px;
+                font-size: 0.9em;
+            }
+            
+            .countdown-content {
+                flex-direction: column;
+            }
+            
+            .countdown-timer {
+                margin-left: 0 !important;
+                margin-top: 5px;
+            }
+        }
+    </style>
+}
